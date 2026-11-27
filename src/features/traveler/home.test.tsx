@@ -26,30 +26,42 @@ describe('homepage v3', () => {
     expect(tabs[0]).toHaveAttribute('aria-selected', 'false')
   })
 
-  it('prices the companion configurator with the shared revenue model and links to search', async () => {
+  it('prices every Table 8 case (三方分潤分配表) in the configurator', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const rows: Array<[string, number, string, string, string, string, string, string]> = [
+      ['半日', 2, '982', '618', '400', '1,600', '2,085', '49%／31%／20%'],
+      ['半日', 4, '1,352', '1,848', '800', '3,200', '2,945', '34%／46%／20%'],
+      ['半日', 6, '1,722', '3,078', '1,200', '4,800', '3,805', '29%／51%／20%'],
+      ['全日', 2, '2,112', '768', '720', '2,880', '3,065', '59%／21%／20%'],
+      ['全日', 4, '3,122', '2,638', '1,440', '5,760', '3,925', '43%／37%／20%'],
+      ['全日', 6, '4,132', '4,508', '2,160', '8,640', '4,785', '38%／42%／20%'],
+    ]
+    const ticket = screen.getByRole('complementary', { name: '預約試算' })
+    for (const [dur, n, youth, biz, platform, pool, vyvb, ratio] of rows) {
+      await user.click(screen.getByRole('button', { name: new RegExp(`^${dur}`) }))
+      await user.click(screen.getByRole('button', { name: new RegExp(`^${n}\s?人$`) }))
+      const legend = [...ticket.querySelectorAll('.vh-split-legend b')].map((b) => b.textContent)
+      expect(legend, `${dur} ${n}`).toEqual([youth, biz, platform])
+      const formula = [...ticket.querySelectorAll('.vh-formula dd')].map((d) => d.textContent)
+      expect(formula, `${dur} ${n}`).toEqual([pool, vyvb, ratio])
+    }
+  })
+
+  it('sends the chosen plan to companion search', async () => {
     const user = userEvent.setup()
     render(<App />)
     expect(screen.getByTestId('quote-total')).toHaveTextContent('2,000')
     await user.click(screen.getByRole('button', { name: /全日 8h/ }))
-    expect(screen.getByTestId('quote-total')).toHaveTextContent('3,600')
-    await user.click(screen.getByRole('button', { name: '增加一人' }))
-    expect(screen.getByTestId('quote-total')).toHaveTextContent('5,400')
+    await user.click(screen.getByRole('button', { name: /^4\s?人$/ }))
+    expect(screen.getByTestId('quote-total')).toHaveTextContent('7,200')
     await user.click(screen.getByRole('button', { name: /純陪同/ }))
     const href = screen.getByRole('link', { name: /依條件找旅伴/ }).getAttribute('href') ?? ''
     const params = new URLSearchParams(href.split('?')[1])
     expect(href.startsWith('/companions?')).toBe(true)
     expect(params.get('duration')).toBe('full-day')
-    expect(params.get('partySize')).toBe('3')
+    expect(params.get('partySize')).toBe('4')
     expect(params.get('service')).toBe('companionship')
-  })
-
-  it('keeps the party size between 1 and 10', async () => {
-    const user = userEvent.setup()
-    render(<App />)
-    const minus = screen.getByRole('button', { name: '減少一人' })
-    await user.click(minus)
-    expect(minus).toBeDisabled()
-    expect(screen.getByTestId('quote-total')).toHaveTextContent('1,000')
   })
 
   it('lists experiences without prices and links each to its detail page', () => {

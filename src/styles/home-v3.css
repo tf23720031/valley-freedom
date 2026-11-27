@@ -154,6 +154,13 @@
 .vf-home .vh-split-legend b{display:block;font-family:var(--vh-latin);font-size:1.15rem;font-variant-numeric:tabular-nums}
 .vf-home .vh-split-legend em{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:.35rem}
 .vf-home .vh-split-legend .c1{background:var(--vh-pomelo)}.vf-home .vh-split-legend .c2{background:var(--vh-rind)}.vf-home .vh-split-legend .c3{background:rgba(244,239,225,.5)}
+.vf-home .vh-chip-sq{flex:0 1 auto;min-width:80px;padding-inline:1rem 2.2rem;text-align:left}
+.vf-home .vh-chip-sq b{font-family:var(--vh-latin);font-size:1.3rem}
+.vf-home .vh-formula{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin:1rem 0 0;padding-top:.9rem;border-top:1px dashed rgba(244,239,225,.25);font-size:.74rem}
+.vf-home .vh-formula div{min-width:0}
+.vf-home .vh-formula dt{opacity:.65;font-weight:400}
+.vf-home .vh-formula dd{margin:0;font-family:var(--vh-latin);font-size:1rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+@media (max-width:420px){.vf-home .vh-formula{grid-template-columns:repeat(2,minmax(0,1fr))}.vf-home .vh-formula div:last-child{grid-column:1/-1}}
 .vf-home .vh-ticket .vh-btn{border-color:var(--vh-pomelo);background:var(--vh-pomelo);color:var(--vh-ink);align-self:flex-start}
 
 /* ───────── A DAY (peel) ───────── */

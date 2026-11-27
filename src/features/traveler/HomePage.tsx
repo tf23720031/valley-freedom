@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, Bike, Camera, MapPin, Minus, Play, Plus, Wheat } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, Bike, Camera, MapPin, Play, Wheat } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useAppState } from '../../store/AppStateProvider'
@@ -16,6 +16,8 @@ const heroScenes = [
   { image: '/photos/pomelo-orchard.webp', title: '文旦果園', sub: 'Pomelo Orchard · 瑞穗', coord: 'Ruisui · Pomelo Orchard' },
 ]
 const SCENE_MS = 6500
+/** party sizes priced in proposal Table 8 (三方分潤分配表) */
+const PARTY_SIZES = [2, 4, 6] as const
 const roles = ['單車秘境旅伴', '農村文化旅伴', '隨行攝影旅伴']
 
 const depthOptions: Array<{ value: CompanionService; label: string; note: string }> = [
@@ -130,7 +132,7 @@ export function HomePage() {
   const [duration, setDuration] = useState<BookingDuration>('half-day')
   const [depth, setDepth] = useState<CompanionService>('local-information')
   const [skill, setSkill] = useState<(typeof skillOptions)[number]['value']>('單車秘境')
-  const [party, setParty] = useState(2)
+  const [party, setParty] = useState<number>(2)
   const revenue = useMemo(() => calculateBookingRevenue({ duration, partySize: party, assumptions: state.revenueAssumptions }), [duration, party, state.revenueAssumptions])
   const quote = revenue.ok ? revenue.value : null
   const [shownTotal, setShownTotal] = useState(quote?.gross ?? 0)
@@ -334,11 +336,7 @@ export function HomePage() {
             <div className="vh-opt"><div className="vh-opt-label"><h3>③ 旅伴專長</h3><span className="vh-mono">Skill</span></div>
               <div className="vh-chips">{skillOptions.map(({ value, note, Icon }) => <span key={value} style={{ display: 'contents' }}>{chip(skill === value, () => setSkill(value), <><b><Icon size={17} className="vh-ico" aria-hidden="true" />{value}</b><small>{note}</small></>)}</span>)}</div></div>
             <div className="vh-opt"><div className="vh-opt-label"><h3>④ 同行人數</h3><span className="vh-mono">Party</span></div>
-              <div className="vh-stepper">
-                <button type="button" aria-label="減少一人" onClick={() => setParty((p) => Math.max(1, p - 1))} disabled={party <= 1}><Minus size={18} /></button>
-                <output aria-live="polite" aria-label="同行人數"><b>{party}</b> 人</output>
-                <button type="button" aria-label="增加一人" onClick={() => setParty((p) => Math.min(10, p + 1))} disabled={party >= 10}><Plus size={18} /></button>
-              </div></div>
+              <div className="vh-chips">{PARTY_SIZES.map((n) => <span key={n} style={{ display: 'contents' }}>{chip(party === n, () => setParty(n), <><b>{n}</b><small>人</small></>, 'vh-chip-sq')}</span>)}</div></div>
           </div>
           <aside className="vh-ticket vh-reveal" aria-label="預約試算" aria-live="polite">
             <div className="vh-tk-photo" style={{ backgroundImage: `url(${skillMeta.image})` }} />
@@ -355,12 +353,17 @@ export function HomePage() {
                   <div><em className="c2" />在地業者<b>{quote.operatorShare.toLocaleString()}</b></div>
                   <div><em className="c3" />平台營運<b>{quote.platformShare.toLocaleString()}</b></div>
                 </div>
+                <dl className="vh-formula" aria-label="三方分潤計算">
+                  <div><dt>供給池 V</dt><dd>{quote.supplyPool.toLocaleString()}</dd></div>
+                  <div><dt>vY＋vB</dt><dd>{Math.round(quote.youthStandaloneValue + quote.operatorStandaloneValue).toLocaleString()}</dd></div>
+                  <div><dt>青年／業者／平台</dt><dd>{quote.youthPercent}%／{quote.operatorPercent}%／{quote.platformPercent}%</dd></div>
+                </dl>
               </div>
             </> : <p>{revenue.ok ? '' : revenue.error}</p>}
             <Link className="vh-btn vh-magnet" to={searchHref}>依條件找旅伴 <ArrowRight size={17} /></Link>
           </aside>
         </div>
-        <p className="vh-note">＊分潤依 Shapley Value 模型試算，平台抽成 {Math.round(state.revenueAssumptions.platformRate * 100)}%；旅伴與價格為展示示意。</p>
+        <p className="vh-note">＊依計畫書表 8 三方分潤：平台先取 {Math.round(state.revenueAssumptions.platformRate * 100)}%，其餘供給池 V 依 Shapley Value 由青年與業者分配；旅伴與價格為展示示意。</p>
       </div>
     </section>
 

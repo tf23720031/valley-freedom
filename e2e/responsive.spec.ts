@@ -157,10 +157,10 @@ test('experience rows open their detail pages', async ({ page }) => {
 test('configurator sends the chosen plan to companion search', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: /全日 8h/ }).click()
-  await page.getByRole('button', { name: '增加一人' }).click()
-  await expect(page.getByTestId('quote-total')).toHaveText('5,400')
+  await page.getByRole('button', { name: /^4\s?人$/ }).click()
+  await expect(page.getByTestId('quote-total')).toHaveText('7,200')
   await page.getByRole('link', { name: /依條件找旅伴/ }).click()
-  await expect(page).toHaveURL(/\/companions\?.*duration=full-day.*partySize=3/)
+  await expect(page).toHaveURL(/\/companions\?.*duration=full-day.*partySize=4/)
 })
 
 test('every route fits phone, tablet and desktop widths', async ({ page }) => {
