@@ -40,7 +40,7 @@ describe('homepage v3', () => {
     const ticket = screen.getByRole('complementary', { name: '預約試算' })
     for (const [dur, n, youth, biz, platform, pool, vyvb, ratio] of rows) {
       await user.click(screen.getByRole('button', { name: new RegExp(`^${dur}`) }))
-      await user.click(screen.getByRole('button', { name: new RegExp(`^${n}\s?人$`) }))
+      await user.click(screen.getByRole('button', { name: new RegExp(`^${n}\\s?人$`) }))
       const legend = [...ticket.querySelectorAll('.vh-split-legend b')].map((b) => b.textContent)
       expect(legend, `${dur} ${n}`).toEqual([youth, biz, platform])
       const formula = [...ticket.querySelectorAll('.vh-formula dd')].map((d) => d.textContent)
