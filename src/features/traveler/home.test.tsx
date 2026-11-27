@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from '../../app/App'
 import { resetStoreForTests } from '../../store/appStore'
+import { createInitialState } from '../../domain/fixtures'
 
 beforeEach(() => { cleanup(); localStorage.clear(); resetStoreForTests() })
 
@@ -26,26 +27,28 @@ describe('homepage v3', () => {
     expect(tabs[0]).toHaveAttribute('aria-selected', 'false')
   })
 
-  it('prices every Table 8 case (三方分潤分配表) in the configurator', async () => {
+  it('prices every Table 8 case and shows a trip preview instead of the share breakdown', async () => {
     const user = userEvent.setup()
     render(<App />)
-    const rows: Array<[string, number, string, string, string, string, string, string]> = [
-      ['半日', 2, '982', '618', '400', '1,600', '2,085', '49%／31%／20%'],
-      ['半日', 4, '1,352', '1,848', '800', '3,200', '2,945', '34%／46%／20%'],
-      ['半日', 6, '1,722', '3,078', '1,200', '4,800', '3,805', '29%／51%／20%'],
-      ['全日', 2, '2,112', '768', '720', '2,880', '3,065', '59%／21%／20%'],
-      ['全日', 4, '3,122', '2,638', '1,440', '5,760', '3,925', '43%／37%／20%'],
-      ['全日', 6, '4,132', '4,508', '2,160', '8,640', '4,785', '38%／42%／20%'],
-    ]
     const ticket = screen.getByRole('complementary', { name: '預約試算' })
-    for (const [dur, n, youth, biz, platform, pool, vyvb, ratio] of rows) {
+    const rows: Array<[string, number, string]> = [['半日', 2, '2,000'], ['半日', 4, '4,000'], ['半日', 6, '6,000'], ['全日', 2, '3,600'], ['全日', 4, '7,200'], ['全日', 6, '10,800']]
+    for (const [dur, n, total] of rows) {
       await user.click(screen.getByRole('button', { name: new RegExp(`^${dur}`) }))
       await user.click(screen.getByRole('button', { name: new RegExp(`^${n}\\s?人$`) }))
-      const legend = [...ticket.querySelectorAll('.vh-split-legend b')].map((b) => b.textContent)
-      expect(legend, `${dur} ${n}`).toEqual([youth, biz, platform])
-      const formula = [...ticket.querySelectorAll('.vh-formula dd')].map((d) => d.textContent)
-      expect(formula, `${dur} ${n}`).toEqual([pool, vyvb, ratio])
+      expect(screen.getByTestId('quote-total'), `${dur} ${n}`).toHaveTextContent(total)
     }
+    expect(ticket.textContent).not.toMatch(/青年旅伴|在地業者|平台營運|供給池|vY/)
+    expect(within(ticket).getByLabelText('這趟行程預覽').querySelectorAll('li').length).toBeGreaterThan(2)
+  })
+
+  it('ignores pricing edited in the demo settings and keeps Table 8 prices', () => {
+    const edited = createInitialState()
+    edited.revenueAssumptions = { ...edited.revenueAssumptions, halfDayPrice: 951 }
+    localStorage.setItem('valley-freedom-state-v1', JSON.stringify(edited))
+    resetStoreForTests()
+    render(<App />)
+    expect(screen.getByTestId('quote-total')).toHaveTextContent('2,000')
+    expect(screen.getByRole('button', { name: /半日 4h/ })).toHaveTextContent('NT$1,000')
   })
 
   it('sends the chosen plan to companion search', async () => {

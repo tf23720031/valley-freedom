@@ -5,7 +5,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useAppState } from '../../store/AppStateProvider'
 import { districts, type RegionId } from '../../domain/districts'
-import { calculateBookingRevenue, type BookingDuration } from '../../domain/revenueShare'
+import { calculateBookingRevenue, DEFAULT_REVENUE_ASSUMPTIONS, type BookingDuration } from '../../domain/revenueShare'
 import type { CompanionService } from '../../domain/types'
 import type { HeroSceneHandle } from './home/heroScene'
 
@@ -18,6 +18,13 @@ const heroScenes = [
 const SCENE_MS = 6500
 /** party sizes priced in proposal Table 8 (三方分潤分配表) */
 const PARTY_SIZES = [2, 4, 6] as const
+/** fixed proposal pricing (Table 8) — independent of the demo settings saved in this browser */
+const TABLE8 = DEFAULT_REVENUE_ASSUMPTIONS
+const tripPlans: Record<string, { half: string[]; full: string[] }> = {
+  單車秘境: { half: ['瑞穗車站集合', '稻浪小路單車', '秘境水圳', '木日光文旦驛站'], full: ['瑞穗車站集合', '稻浪小路單車', '木日光文旦驛站午餐', '舞鶴台地茶路', '縱谷夕陽'] },
+  農村文化: { half: ['木日光文旦驛站集合', '文旦果園農事', '柚香手作', '果園茶歇'], full: ['木日光文旦驛站集合', '文旦果園農事', '灶腳午餐', '月桃編織', '舞鶴台地茶路'] },
+  隨行攝影: { half: ['瑞穗車站集合', '清晨稻田人像', '果園野餐側拍', '照片挑選'], full: ['瑞穗車站集合', '清晨稻田人像', '果園野餐側拍', '溪谷光影', '縱谷夕陽'] },
+}
 const roles = ['單車秘境旅伴', '農村文化旅伴', '隨行攝影旅伴']
 
 const depthOptions: Array<{ value: CompanionService; label: string; note: string }> = [
@@ -133,7 +140,7 @@ export function HomePage() {
   const [depth, setDepth] = useState<CompanionService>('local-information')
   const [skill, setSkill] = useState<(typeof skillOptions)[number]['value']>('單車秘境')
   const [party, setParty] = useState<number>(2)
-  const revenue = useMemo(() => calculateBookingRevenue({ duration, partySize: party, assumptions: state.revenueAssumptions }), [duration, party, state.revenueAssumptions])
+  const revenue = useMemo(() => calculateBookingRevenue({ duration, partySize: party, assumptions: TABLE8 }), [duration, party])
   const quote = revenue.ok ? revenue.value : null
   const [shownTotal, setShownTotal] = useState(quote?.gross ?? 0)
   useEffect(() => {
@@ -146,6 +153,7 @@ export function HomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [quote?.gross])
   const skillMeta = skillOptions.find((s) => s.value === skill) ?? skillOptions[0]
+  const tripStops = tripPlans[skill][duration === 'half-day' ? 'half' : 'full']
   const depthLabel = depthOptions.find((d) => d.value === depth)?.label ?? ''
   const searchHref = `/companions?${new URLSearchParams({ destination: '花東縱谷台9線', duration, partySize: String(party), service: depth, meetingPoint: '木日光文旦驛站入口' }).toString()}`
 
@@ -328,8 +336,8 @@ export function HomePage() {
           <div className="vh-panel vh-reveal" role="group" aria-label="旅伴選配">
             <div className="vh-opt"><div className="vh-opt-label"><h3>① 時長</h3><span className="vh-mono">Duration</span></div>
               <div className="vh-chips">
-                {chip(duration === 'half-day', () => setDuration('half-day'), <><b>半日 4h</b><small>NT${state.revenueAssumptions.halfDayPrice.toLocaleString()}／人・適合當日來回</small></>)}
-                {chip(duration === 'full-day', () => setDuration('full-day'), <><b>全日 8h</b><small>NT${state.revenueAssumptions.fullDayPrice.toLocaleString()}／人・串聯多個場域</small></>)}
+                {chip(duration === 'half-day', () => setDuration('half-day'), <><b>半日 4h</b><small>NT${TABLE8.halfDayPrice.toLocaleString()}／人・適合當日來回</small></>)}
+                {chip(duration === 'full-day', () => setDuration('full-day'), <><b>全日 8h</b><small>NT${TABLE8.fullDayPrice.toLocaleString()}／人・串聯多個場域</small></>)}
               </div></div>
             <div className="vh-opt"><div className="vh-opt-label"><h3>② 解說深度</h3><span className="vh-mono">Depth</span></div>
               <div className="vh-chips">{depthOptions.map((d) => <span key={d.value} style={{ display: 'contents' }}>{chip(depth === d.value, () => setDepth(d.value), <><b>{d.label}</b><small>{d.note}</small></>)}</span>)}</div></div>
@@ -346,24 +354,15 @@ export function HomePage() {
             <div className="vh-tk-tags"><span>花東縱谷台9線</span><span>木日光文旦驛站集合</span><span>至少前一日預約</span></div>
             {quote ? <>
               <div className="vh-tk-price"><b data-testid="quote-total">{shownTotal.toLocaleString()}</b><span>NT$ 總額 · {quote.perPersonPrice.toLocaleString()}／人 × {party}</span></div>
-              <div>
-                <div className="vh-split-bar" aria-hidden="true"><i style={{ flexBasis: `${(quote.youthShare / quote.gross) * 100}%` }} /><i style={{ flexBasis: `${(quote.operatorShare / quote.gross) * 100}%` }} /><i style={{ flexBasis: `${(quote.platformShare / quote.gross) * 100}%` }} /></div>
-                <div className="vh-split-legend">
-                  <div><em className="c1" />青年旅伴<b>{quote.youthShare.toLocaleString()}</b></div>
-                  <div><em className="c2" />在地業者<b>{quote.operatorShare.toLocaleString()}</b></div>
-                  <div><em className="c3" />平台營運<b>{quote.platformShare.toLocaleString()}</b></div>
-                </div>
-                <dl className="vh-formula" aria-label="三方分潤計算">
-                  <div><dt>供給池 V</dt><dd>{quote.supplyPool.toLocaleString()}</dd></div>
-                  <div><dt>vY＋vB</dt><dd>{Math.round(quote.youthStandaloneValue + quote.operatorStandaloneValue).toLocaleString()}</dd></div>
-                  <div><dt>青年／業者／平台</dt><dd>{quote.youthPercent}%／{quote.operatorPercent}%／{quote.platformPercent}%</dd></div>
-                </dl>
+              <div className="vh-route-preview" aria-label="這趟行程預覽">
+                <span className="vh-mono">Route preview · {quote.serviceHours} 小時</span>
+                <ol>{tripStops.map((stop, i) => <li key={stop} style={{ ['--i' as string]: i }}><i aria-hidden="true" /><span>{stop}</span></li>)}</ol>
               </div>
             </> : <p>{revenue.ok ? '' : revenue.error}</p>}
             <Link className="vh-btn vh-magnet" to={searchHref}>依條件找旅伴 <ArrowRight size={17} /></Link>
           </aside>
         </div>
-        <p className="vh-note">＊依計畫書表 8 三方分潤：平台先取 {Math.round(state.revenueAssumptions.platformRate * 100)}%，其餘供給池 V 依 Shapley Value 由青年與業者分配；旅伴與價格為展示示意。</p>
+        <p className="vh-note">＊價格依計畫書：半日每人 NT${TABLE8.halfDayPrice.toLocaleString()}、全日每人 NT${TABLE8.fullDayPrice.toLocaleString()}；行程站點與旅伴為展示示意。</p>
       </div>
     </section>
 
