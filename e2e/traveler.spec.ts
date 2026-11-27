@@ -6,7 +6,7 @@ async function openMobileNav(page: import('@playwright/test').Page) {
 
 test('traveler discovers an experience, books it, then cancels with a recorded reason', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: '東岸一季' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '今年聖旦，帶我去東海岸' })).toBeVisible()
   await page.goto('/login')
   await page.getByRole('button', { name: '直接使用測試帳號' }).click()
   await page.goto('/experiences')

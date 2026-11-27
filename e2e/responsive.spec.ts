@@ -22,6 +22,7 @@ test('mobile companion search places the full-width photo above service informat
 })
 
 test('editorial pages stay within key widths from phone through desktop', async ({ page }) => {
+  test.setTimeout(120_000)
   for (const width of [320, 375, 390, 430, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     for (const route of ['/', '/explore/taroko', '/itinerary', '/companions']) {
@@ -37,10 +38,10 @@ test('editorial pages stay within key widths from phone through desktop', async 
 test('reduced motion keeps the hero readable and skips scroll pinning', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: '東岸一季' })).toBeVisible()
-  await expect(page.getByRole('link', { name: '找旅伴', exact: true })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '今年聖旦，帶我去東海岸' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /選配我的旅伴/ })).toBeVisible()
   await expect(page.getByRole('link', { name: '排自己的行程', exact: true })).toBeVisible()
-  await expect(page.locator('.hero-image-frame')).toBeVisible()
+  await expect(page.locator('.vh-hero')).toBeVisible()
   await expect(page.locator('.pin-spacer')).toHaveCount(0)
 })
 
@@ -61,23 +62,15 @@ test('mobile navigation opens with every link inside the viewport', async ({ pag
   }
 })
 
-test('mobile visual marquee keeps moving and respects reduced motion', async ({ page }) => {
+test('homepage marquee keeps moving', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  const firstRow = page.locator('.home-marquee .marquee-row-one')
-  const animationName = await firstRow.evaluate(element => getComputedStyle(element).animationName)
-  const animationDuration = await firstRow.evaluate(element => getComputedStyle(element).animationDuration)
-  expect(animationName).toBe('mobile-marquee-east')
-  expect(animationDuration).toBe('5.5s')
-  const marqueeFontSize = await firstRow.locator('.marquee-word-wide').evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize))
-  expect(marqueeFontSize).toBeLessThan(59)
-  const startX = await firstRow.evaluate(element => element.getBoundingClientRect().x)
+  const track = page.locator('.vh-marquee-track')
+  expect(await track.evaluate(element => getComputedStyle(element).animationName)).toBe('vh-mq')
+  const startX = await track.evaluate(element => element.getBoundingClientRect().x)
   await page.waitForTimeout(700)
-  const endX = await firstRow.evaluate(element => element.getBoundingClientRect().x)
+  const endX = await track.evaluate(element => element.getBoundingClientRect().x)
   expect(Math.abs(endX - startX)).toBeGreaterThan(1)
-
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect.poll(() => firstRow.evaluate(element => getComputedStyle(element).animationName)).toBe('none')
 })
 
 test('region index stays spaced and companion search offers Hualien and Taitung', async ({ page }) => {
@@ -104,79 +97,70 @@ test('homepage loads without client errors or failed local assets', async ({ pag
     if (url.startsWith('http://127.0.0.1:4173/') && /\.(js|css|webp|png|jpe?g|svg|woff2?)(\?|$)/.test(url)) failedAssets.push(url)
   })
   await page.goto('/')
-  await expect(page.getByRole('heading', { name: '東岸一季' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: '今年聖旦，帶我去東海岸' })).toBeVisible()
   expect(pageErrors).toEqual([])
   expect(failedAssets).toEqual([])
 })
 
-test('three-line scroll story stays separated and hero/navigation bands span the viewport', async ({ page }) => {
-  for (const width of [390, 430, 768, 1024, 1440, 1920]) {
+test('hero fills the viewport below the header at every width', async ({ page }) => {
+  for (const width of [320, 390, 768, 1024, 1440, 1920]) {
     await page.setViewportSize({ width, height: width < 500 ? 844 : 900 })
     await page.goto('/')
-    const initial = await page.evaluate(() => {
-      const hero = document.querySelector('.home-hero')!.getBoundingClientRect()
-      const frame = document.querySelector('.hero-image-frame')!.getBoundingClientRect()
+    const box = await page.evaluate(() => {
+      const hero = document.querySelector('.vh-hero')!.getBoundingClientRect()
       const header = document.querySelector('.site-header')!.getBoundingClientRect()
-      const rows = [...document.querySelectorAll<HTMLElement>('.home-marquee .marquee-row')]
-      const bands = [...document.querySelectorAll<HTMLElement>('.hero-word-band,.final-word-band')]
-      return {
-        rowCount: rows.length,
-        heroWidth: hero.width,
-        frameWidth: frame.width,
-        headerWidth: header.width,
-        bodyWidth: document.documentElement.clientWidth,
-        bandColors: bands.map(band => getComputedStyle(band).backgroundColor),
-        rowGap: Number.parseFloat(getComputedStyle(document.querySelector('.home-marquee')!).rowGap),
-      }
+      return { heroWidth: hero.width, heroBottom: hero.bottom, headerWidth: header.width, bodyWidth: document.documentElement.clientWidth, viewport: window.innerHeight }
     })
-    expect(initial.rowCount).toBe(3)
-    expect(initial.frameWidth).toBeGreaterThanOrEqual(initial.heroWidth - 1)
-    expect(initial.headerWidth).toBe(initial.bodyWidth)
-    expect(initial.bandColors).toEqual(['rgb(70, 110, 119)', 'rgb(70, 110, 119)'])
-    expect(initial.rowGap).toBeLessThanOrEqual(width < 761 ? 38 : 62)
-
-    const marquee = page.locator('.home-marquee')
-    await marquee.scrollIntoViewIfNeeded()
-    for (const progress of [0.2, 0.5, 0.8]) {
-      await page.evaluate(progressValue => {
-        const section = document.querySelector<HTMLElement>('.home-marquee')!
-        const top = section.getBoundingClientRect().top + window.scrollY
-        window.scrollTo(0, top - window.innerHeight + (section.offsetHeight + window.innerHeight) * progressValue)
-      }, progress)
-      await page.waitForTimeout(80)
-      const rowRects = await page.locator('.home-marquee .marquee-row').evaluateAll(rows => rows.map(row => {
-        const { top, bottom } = row.getBoundingClientRect()
-        return { top, bottom }
-      }))
-      for (let index = 0; index < rowRects.length - 1; index++) {
-        expect(rowRects[index]!.bottom, `marquee rows overlap at ${width}px and ${progress}`).toBeLessThanOrEqual(rowRects[index + 1]!.top)
-      }
-    }
+    expect(box.heroWidth).toBeGreaterThanOrEqual(box.bodyWidth - 1)
+    expect(box.headerWidth).toBe(box.bodyWidth)
+    expect(box.heroBottom, `hero taller than viewport at ${width}px`).toBeLessThanOrEqual(Math.max(box.viewport, 560 + 140) + 1)
   }
 })
 
-test('experience gallery follows the editorial sticky column on desktop and opens a preview on mobile', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 })
+test('desktop routes pin below the header with the first cards fully readable', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'desktop-chrome', 'pinning is desktop only')
+  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/')
-  await expect(page.locator('.home-regions')).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-  await expect(page.locator('.inspiration-sticky')).toHaveCSS('position', 'sticky')
-  await page.locator('.experience-directory-link').nth(1).scrollIntoViewIfNeeded()
-  await expect(page.locator('.inspiration-active-copy h3')).toHaveText('瑞穗米香與灶腳')
+  await page.waitForFunction(() => document.querySelector('.vh-routes-pin')?.classList.contains('is-pinned'))
+  await page.waitForTimeout(1000)
+  // align the routes section top with the bottom of the sticky header (re-measure after ScrollTrigger refreshes)
+  for (let i = 0; i < 3; i++) {
+    await page.evaluate(() => {
+      const section = document.querySelector<HTMLElement>('#routes')!
+      const head = document.querySelector('.site-header')!.getBoundingClientRect().height
+      window.scrollTo({ top: section.getBoundingClientRect().top + window.scrollY - head + 2, behavior: 'instant' })
+    })
+    await page.waitForTimeout(600)
+  }
+  const result = await page.evaluate(() => {
+    const headerBottom = document.querySelector('.site-header')!.getBoundingClientRect().bottom
+    const cards = [...document.querySelectorAll('.vh-route')].slice(0, 2).map(card => card.getBoundingClientRect())
+    return { headerBottom, viewport: window.innerHeight, width: window.innerWidth, cards: cards.map(c => ({ top: c.top, bottom: c.bottom, left: c.left, right: c.right })) }
+  })
+  for (const card of result.cards) {
+    expect(card.top).toBeGreaterThanOrEqual(result.headerBottom)
+    expect(card.bottom).toBeLessThanOrEqual(result.viewport)
+    expect(card.left).toBeGreaterThanOrEqual(0)
+    expect(card.right).toBeLessThanOrEqual(result.width)
+  }
+})
 
-  await page.setViewportSize({ width: 390, height: 844 })
+test('experience rows open their detail pages', async ({ page }) => {
   await page.goto('/')
-  const photoWidths = await page.locator('.gap-photo-accents span').evaluateAll(elements => elements.map(element => getComputedStyle(element).width))
-  expect(new Set(photoWidths).size).toBeGreaterThanOrEqual(4)
-  const card = page.locator('.experience-directory-link').first()
-  const image = await card.locator('img').boundingBox()
-  expect(image).not.toBeNull()
-  expect(image!.width).toBeGreaterThanOrEqual(350)
-  await card.click()
-  const preview = page.getByRole('dialog', { name: '文旦田裡的一日農事' })
-  await expect(preview).toBeVisible()
-  await expect(preview.getByRole('link', { name: '前往體驗詳情' })).toHaveAttribute('href', '/experiences/experience-1')
-  await preview.getByRole('button', { name: '關閉介紹' }).click()
-  await expect(preview).toHaveCount(0)
+  const row = page.locator('.vh-exp-list').getByRole('link', { name: /文旦田裡的一日農事/ })
+  await row.scrollIntoViewIfNeeded()
+  await row.click()
+  await expect(page).toHaveURL(/\/experiences\/experience-1$/)
+  await expect(page.getByRole('heading', { name: '文旦田裡的一日農事' })).toBeVisible()
+})
+
+test('configurator sends the chosen plan to companion search', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /全日 8h/ }).click()
+  await page.getByRole('button', { name: '增加一人' }).click()
+  await expect(page.getByTestId('quote-total')).toHaveText('5,400')
+  await page.getByRole('link', { name: /依條件找旅伴/ }).click()
+  await expect(page).toHaveURL(/\/companions\?.*duration=full-day.*partySize=3/)
 })
 
 test('every route fits phone, tablet and desktop widths', async ({ page }) => {

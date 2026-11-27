@@ -1,101 +1,94 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { App } from '../../app/App'
 import { resetStoreForTests } from '../../store/appStore'
 
 beforeEach(() => { cleanup(); localStorage.clear(); resetStoreForTests() })
 
-describe('editorial homepage', () => {
-  it('presents an image-led carousel hero with usable journey actions', () => {
+describe('homepage v3', () => {
+  it('shows the proposal headline and working journey actions in the hero', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { name: '東岸一季' })).toBeInTheDocument()
-    expect(screen.getByText('不跟團、不趕行程。想找人同行，也可以。')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: '花東旅行影像' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '下一張照片' })).toBeInTheDocument()
-    expect(document.querySelector('.hero-image-frame')).toBeInTheDocument()
-    expect(document.querySelector('.home-hero-photo')).toHaveAttribute('src', '/photos/east-coast-hero.png')
-    expect(screen.getAllByRole('link', { name: /找旅伴|找在地旅伴/ }).some((link) => link.getAttribute('href') === '/companions')).toBe(true)
-    expect(screen.getAllByRole('link', { name: /排自己的行程|安排我的行程/ }).some((link) => link.getAttribute('href') === '/itinerary')).toBe(true)
+    expect(screen.getByRole('heading', { level: 1, name: '今年聖旦，帶我去東海岸' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /選配我的旅伴/ })).toHaveAttribute('href', '#match')
+    expect(screen.getByRole('link', { name: '排自己的行程' })).toHaveAttribute('href', '/itinerary')
+    const tabs = within(screen.getByRole('tablist', { name: '主視覺場景' })).getAllByRole('tab')
+    expect(tabs).toHaveLength(3)
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'true')
   })
 
-  it('offers each of the four regions and labels example content', () => {
+  it('switches hero scenes from the chapter tabs', async () => {
+    const user = userEvent.setup()
     render(<App />)
-    for (const region of ['taroko', 'coast-11', 'valley-9', 'south-link']) {
-      expect(screen.getAllByRole('link', { name: new RegExp(region === 'taroko' ? '太魯閣' : region === 'coast-11' ? '東海岸' : region === 'valley-9' ? '縱谷' : '南迴') }).some((link) => link.getAttribute('href') === `/explore/${region}`)).toBe(true)
+    const tabs = within(screen.getByRole('tablist', { name: '主視覺場景' })).getAllByRole('tab')
+    await user.click(tabs[2])
+    expect(tabs[2]).toHaveAttribute('aria-selected', 'true')
+    expect(tabs[0]).toHaveAttribute('aria-selected', 'false')
+  })
+
+  it('prices the companion configurator with the shared revenue model and links to search', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    expect(screen.getByTestId('quote-total')).toHaveTextContent('2,000')
+    await user.click(screen.getByRole('button', { name: /全日 8h/ }))
+    expect(screen.getByTestId('quote-total')).toHaveTextContent('3,600')
+    await user.click(screen.getByRole('button', { name: '增加一人' }))
+    expect(screen.getByTestId('quote-total')).toHaveTextContent('5,400')
+    await user.click(screen.getByRole('button', { name: /純陪同/ }))
+    const href = screen.getByRole('link', { name: /依條件找旅伴/ }).getAttribute('href') ?? ''
+    const params = new URLSearchParams(href.split('?')[1])
+    expect(href.startsWith('/companions?')).toBe(true)
+    expect(params.get('duration')).toBe('full-day')
+    expect(params.get('partySize')).toBe('3')
+    expect(params.get('service')).toBe('companionship')
+  })
+
+  it('keeps the party size between 1 and 10', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const minus = screen.getByRole('button', { name: '減少一人' })
+    await user.click(minus)
+    expect(minus).toBeDisabled()
+    expect(screen.getByTestId('quote-total')).toHaveTextContent('1,000')
+  })
+
+  it('lists experiences without prices and links each to its detail page', () => {
+    render(<App />)
+    const list = document.querySelector('.vh-exp-list') as HTMLElement
+    expect(within(list).getByRole('link', { name: /文旦田裡的一日農事/ })).toHaveAttribute('href', '/experiences/experience-1')
+    expect(list.textContent).not.toMatch(/NT\$/)
+    expect(screen.getByRole('link', { name: /瀏覽全部體驗/ })).toHaveAttribute('href', '/experiences')
+  })
+
+  it('offers each of the four regions', () => {
+    render(<App />)
+    for (const id of ['taroko', 'coast-11', 'valley-9', 'south-link']) {
+      expect(document.querySelector(`.vh-route[href="/explore/${id}"]`)).toBeInTheDocument()
     }
-    expect(screen.getAllByText(/皆為示意/).length).toBeGreaterThan(0)
-    expect(document.querySelectorAll('.route-directory-link')).toHaveLength(4)
+    expect(screen.getByRole('link', { name: /看路線地圖/ })).toHaveAttribute('href', '/explore/map')
   })
 
-  it('shows route rows and useful illustrative experience details', () => {
+  it('has three role entrances (no admin) that lead to real workspaces', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { name: '你的行程你決定' })).toBeInTheDocument()
-    expect(document.querySelector('.home-story-collage')).toBeInTheDocument()
-    expect(document.querySelectorAll('.experience-directory-link').length).toBeGreaterThan(0)
-    expect(screen.getAllByText(/建議停留/).length).toBeGreaterThan(0)
+    const portals = [...document.querySelectorAll<HTMLAnchorElement>('.vh-portal')]
+    expect(portals.map((p) => p.getAttribute('href'))).toEqual(['/explore', '/companion', '/operator'])
+    expect(document.querySelector('.vh-portals')?.textContent).not.toMatch(/平台管理|管理員|管理後台/)
+    expect(document.querySelectorAll('.vh-portal img[src*="cutout"]')).toHaveLength(0)
   })
 
-  it('opens a mobile experience preview with a route to the full detail page', async () => {
-    const originalWidth = window.innerWidth
-    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 })
-    try {
-      const user = userEvent.setup()
-      render(<App />)
-      await user.click(screen.getByRole('link', { name: /文旦田裡的一日農事/ }))
-      expect(screen.getByRole('dialog', { name: '文旦田裡的一日農事' })).toBeInTheDocument()
-      expect(screen.getByRole('link', { name: '前往體驗詳情' })).toHaveAttribute('href', '/experiences/experience-1')
-    } finally {
-      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalWidth })
-    }
-  })
-
-  it('builds a sticky experience reading column alongside scrollable image entries', () => {
+  it('animates the key statistics section with labelled data', () => {
     render(<App />)
-    expect(document.querySelector('.inspiration-sticky')).toHaveAttribute('aria-live', 'polite')
-    expect(document.querySelector('.experience-directory')).toHaveClass('experience-directory-stack')
-    expect(document.querySelectorAll('.experience-directory-link[data-experience-id]').length).toBeGreaterThan(1)
+    expect(screen.getByRole('heading', { name: '旅人來了，卻停太短' })).toBeInTheDocument()
+    expect(document.querySelectorAll('.vh-card')).toHaveLength(4)
+    expect(screen.getByText('自行規劃行程')).toBeInTheDocument()
   })
 
-  it('uses transparent editorial companion cutouts and keeps the full-photo ending actions', () => {
+  it('keeps the homepage free of emoji and terminal punctuation in headings', () => {
     render(<App />)
-    expect(document.querySelectorAll('.companion-editorial')).toHaveLength(1)
-    expect(document.querySelector('.companion-cutout img')).toHaveAttribute('src', '/photos/companion-lin-cutout.webp')
-    expect(document.querySelector('.final-action-panels')).toBeInTheDocument()
-    expect(document.querySelector('.final-word-strip')).toBeInTheDocument()
-    expect(document.querySelector('.hero-word-marquee')).toBeInTheDocument()
-    expect(document.querySelector('.final-word-marquee')).toBeInTheDocument()
-    expect(document.querySelector('.hero-word-band')?.parentElement).not.toHaveClass('home-hero')
-    expect(screen.getAllByRole('link', { name: /找旅伴/ }).some((link) => link.getAttribute('href') === '/companions')).toBe(true)
-  })
-
-  it('uses a visual, scroll-driven typography interlude instead of explanatory landscape copy', () => {
-    render(<App />)
-    expect(screen.getByRole('region', { name: '花東視覺文字敘事' })).toBeInTheDocument()
-    expect(document.querySelector('.home-marquee')).toHaveClass('home-marquee-forest')
-    expect(screen.getByText('GO EAST.')).toBeInTheDocument()
-    expect(screen.getAllByText('花東，').length).toBeGreaterThan(0)
-    expect(screen.getByText('自由走。')).toBeInTheDocument()
-    expect(screen.getByText('NO FIXED ROUTE.')).toBeInTheDocument()
-    expect(document.querySelectorAll('.home-marquee .marquee-row')).toHaveLength(3)
-    expect(screen.queryByText('花東的地景概念示意，非精確地形或導航地圖。')).not.toBeInTheDocument()
-  })
-
-  it('keeps the hero and footer word bands English-only and centers the interlude rows', () => {
-    render(<App />)
-    for (const band of document.querySelectorAll('.hero-word-band, .final-word-band')) {
-      expect(band.textContent).toMatch(/[A-Z]/)
-      expect(band.textContent).not.toMatch(/[\u3400-\u9fff]/)
-    }
-    for (const row of document.querySelectorAll('.home-marquee .marquee-row')) expect(row).toHaveClass('marquee-row-centered')
-    expect(document.querySelector('.home-gap')).not.toHaveClass('editorial-wrap')
-  })
-
-  it('keeps homepage section titles free from terminal punctuation', () => {
-    render(<App />)
-    const headings = [...document.querySelectorAll('.home-editorial h1, .home-editorial h2, .home-editorial h3')]
+    const home = document.querySelector('.vf-home') as HTMLElement
+    expect(home.textContent).not.toMatch(/\p{Extended_Pictographic}/u)
+    const headings = [...home.querySelectorAll('h1, h2, h3')]
     expect(headings.length).toBeGreaterThan(0)
     for (const heading of headings) expect(heading.textContent?.trim()).not.toMatch(/[，。？！、：；,.!?;:]$/)
   })
-
 })

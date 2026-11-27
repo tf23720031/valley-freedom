@@ -9,7 +9,7 @@ beforeEach(() => { localStorage.clear(); resetStoreForTests(); window.history.pu
 describe('VALLEY FREEDOM application shell', () => {
   it('shows the editorial home and navigable experience entry point', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { name: '東岸一季' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: '今年聖旦，帶我去東海岸' })).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: '找在地旅伴' })[0]).toHaveAttribute('href', expect.stringContaining('/companions'))
     expect(screen.queryByLabelText('切換展示角色')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '登入' })).toBeInTheDocument()

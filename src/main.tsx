@@ -20,5 +20,6 @@ import './styles/stable-dialogs.css'
 import './styles/map-journal.css'
 import './styles/account-journal.css'
 import './styles/field-workspaces.css'
+import './styles/home-v3.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>)
