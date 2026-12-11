@@ -44,9 +44,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 420px) {
   .site-header { min-height: 68px; height: auto; padding: 9px 12px; gap: 5px; }
   .brand-lockup { gap: 6px; min-width: 0; }
-  .brand-emblem { width: 25px; height: 28px; flex: 0 0 25px; }
-  .brand-emblem:before, .brand-emblem:after { transform: scale(.82); transform-origin: top left; }
-  .brand-emblem span { left: 11px; top: 9px; height: 13px; }
+  .brand-logo { height: 48px; }
   .brand-copy { white-space: normal; min-width: 0; }
   .brand-copy b { font-size: 11px; letter-spacing: .02em; line-height: 1.35; }
   .brand-copy small { font-size: 9px; letter-spacing: .08em; }

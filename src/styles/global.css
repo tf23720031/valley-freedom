@@ -13,10 +13,8 @@ img { display: block; max-width: 100%; }
 .site-frame { overflow-x: clip; min-height: 100vh; }
 .site-header { height: 82px; display: flex; align-items: center; width: 100%; max-width: none; padding: 0 5.7%; margin: 0; gap: 42px; border-bottom: 1px solid rgba(21,82,90,.14); position: relative; z-index: 10; background: var(--cream); }
 .brand-lockup { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 12px; }
-.brand-emblem { width: 32px; height: 35px; position: relative; display: inline-block; border: 1px solid var(--forest); border-radius: 50% 50% 44% 44% / 62% 62% 38% 38%; transform: rotate(3deg); }
-.brand-emblem:before, .brand-emblem:after { content: ""; position: absolute; width: 9px; height: 14px; top: -4px; left: 7px; border: 1px solid var(--forest); border-radius: 100% 0; transform: rotate(-28deg); background: var(--cream); }
-.brand-emblem:after { left: 15px; transform: rotate(48deg) scaleX(-1); }
-.brand-emblem span { position: absolute; width: 1px; height: 16px; top: 11px; left: 15px; background: var(--forest); }
+.brand-logo { width: auto; height: 68px; flex: 0 0 auto; display: block; }
+.footer-logo { width: auto; height: 92px; flex: 0 0 auto; display: block; }
 .brand-copy { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
 .brand-copy b { font-size: 15px; font-weight: 600; letter-spacing: .16em; }
 .brand-copy small, .footer-brand small { color: var(--forest); font: 13px var(--serif); letter-spacing: .22em; margin-top: 3px; }
@@ -116,7 +114,8 @@ img { display: block; max-width: 100%; }
 .banner-ornament { position: absolute; top: 22%; right: 10%; color: rgba(210,223,202,.1); font: 65px var(--serif); writing-mode: vertical-rl; letter-spacing: .16em; }
 .home-endnote { display: flex; max-width: var(--content); margin: auto; padding: 21px 0; justify-content: space-between; color: #8b9085; font: 13px var(--serif); letter-spacing: .16em; }
 .site-footer { min-height: 155px; padding: 33px 5.7%; max-width: 1440px; margin: auto; display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; align-items: center; gap: 20px; border-top: 1px solid var(--line); color: #667064; font-size: 14px; }
-.footer-brand { font-size: 16px; color: var(--forest); font-weight: 600; letter-spacing: .12em; display: flex; flex-direction: column; }
+.footer-brand { font-size: 16px; color: var(--forest); font-weight: 600; letter-spacing: .12em; display: flex; align-items: center; gap: 14px; }
+.footer-brand-copy { display: flex; flex-direction: column; }
 .site-footer p { line-height: 1.8; }
 .site-footer>span { letter-spacing: .08em; }
 .top-link { display: flex; align-items: center; gap: 5px; }
@@ -447,7 +446,7 @@ img { display: block; max-width: 100%; }
   .site-header { height: 69px; padding-inline: 20px; justify-content: space-between; gap: 12px; }
   .brand-copy b { font-size: 15px; }
   .brand-copy small { font-size: 13px; }
-  .brand-emblem { width: 28px; height: 31px; }
+  .brand-logo { height: 56px; }
   .primary-nav { display: none; position: absolute; top: 68px; left: 0; right: 0; background: var(--cream); border-block: 1px solid var(--line); padding: 14px 20px 19px; flex-direction: column; align-items: stretch; gap: 0; box-shadow: 0 15px 22px rgba(36,55,39,.08); }
   .primary-nav.is-open { display: flex; }
   .primary-nav .nav-link { font-size: 15px; padding: 12px 0; border-bottom: 1px solid #e8e5dc; }

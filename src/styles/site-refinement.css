@@ -28,8 +28,8 @@ img { max-width: 100%; }
   transition: box-shadow var(--motion-quick) var(--ease-field), background var(--motion-quick) var(--ease-field);
 }
 .site-header:has(.primary-nav.is-open) { background: var(--paper); box-shadow: 0 12px 34px rgb(11 52 60 / .09); }
-.brand-emblem { transition: transform 480ms var(--ease-field); }
-.brand-lockup:hover .brand-emblem { transform: rotate(-5deg) translateY(-1px); }
+.brand-logo { transition: transform 480ms var(--ease-field); }
+.brand-lockup:hover .brand-logo { transform: rotate(-5deg) translateY(-1px); }
 .nav-link { transition: color var(--motion-quick) var(--ease-field); }
 .nav-link::after { height: 2px; transform-origin: left; transition: width 260ms var(--ease-field); }
 .nav-link.active { font-weight: 700; }
